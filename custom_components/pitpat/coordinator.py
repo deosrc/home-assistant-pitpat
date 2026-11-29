@@ -24,8 +24,10 @@ TCoordinatorData = Dict[str, dict]
 def _day_is_today(date_value: str | None, reference: datetime | None = None) -> bool:
     """Return whether an activity date falls on the same day as the reference.
 
-    Without a reference, the current local time is used. A date-only value is
-    compared directly, while a datetime is converted to local time first.
+    Without a reference, the current local time is used. The API labels each
+    day as midnight UTC (e.g. 2026-11-28T00:00:00Z), so only the date portion
+    is compared. Converting it to local time would move the day backwards in
+    timezones behind UTC.
     """
     if not date_value:
         return False
@@ -36,10 +38,7 @@ def _day_is_today(date_value: str | None, reference: datetime | None = None) -> 
     if parsed is None:
         return False
 
-    if isinstance(parsed, datetime):
-        day = (dt_util.as_local(parsed) if parsed.tzinfo else parsed).date()
-    else:
-        day = parsed
+    day = parsed.date() if isinstance(parsed, datetime) else parsed
 
     if reference is None:
         return day == dt_util.now().date()
