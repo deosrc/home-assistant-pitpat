@@ -1,11 +1,33 @@
 import unittest
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from homeassistant.util import dt as dt_util
 
 import custom_components.pitpat.coordinator as coordinator
 
 NOW = datetime(2026, 9, 9, 12, 0, tzinfo=timezone.utc)
+
+TIME_ZONES = [
+    'UTC',
+    'Europe/London',
+    'Europe/Berlin',
+    'America/New_York',
+    'America/Chicago',
+    'America/Los_Angeles',
+    'Pacific/Auckland',
+]
+
+
+@contextmanager
+def local_time_zone(name: str):
+    original = dt_util.DEFAULT_TIME_ZONE
+    dt_util.set_default_time_zone(ZoneInfo(name))
+    try:
+        yield ZoneInfo(name)
+    finally:
+        dt_util.set_default_time_zone(original)
 
 
 class DayIsTodayUnitTests(unittest.TestCase):
@@ -33,6 +55,16 @@ class DayIsTodayUnitTests(unittest.TestCase):
 
         self.assertTrue(coordinator._day_is_today(today.isoformat()))
         self.assertFalse(coordinator._day_is_today((today - timedelta(days=1)).isoformat()))
+
+    def test_day_is_today_in_local_time_zones(self):
+        # The API labels each day as midnight UTC, regardless of the local time zone
+        for name in TIME_ZONES:
+            with self.subTest(name), local_time_zone(name) as tz:
+                for hour in (0, 12, 23):
+                    reference = datetime(2026, 11, 29, hour, 30, tzinfo=tz)
+                    self.assertTrue(coordinator._day_is_today('2026-11-29T00:00:00Z', reference))
+                    self.assertFalse(coordinator._day_is_today('2026-11-28T00:00:00Z', reference))
+                    self.assertFalse(coordinator._day_is_today('2026-11-30T00:00:00Z', reference))
 
 
 class GetActivityTodayUnitTests(unittest.TestCase):
@@ -77,6 +109,19 @@ class GetActivityTodayUnitTests(unittest.TestCase):
         ]
 
         self.assertIsNone(coordinator._get_activity_today(days, NOW))
+
+    def test_today_in_local_time_zones(self):
+        days = [
+            {'Date': '2026-11-28T00:00:00Z', 'TotalSteps': 100},
+            {'Date': '2026-11-29T00:00:00Z', 'TotalSteps': 200},
+        ]
+
+        for name in TIME_ZONES:
+            with self.subTest(name), local_time_zone(name) as tz:
+                reference = datetime(2026, 11, 29, 12, 0, tzinfo=tz)
+                result = coordinator._get_activity_today(days, reference)
+                self.assertIsNotNone(result)
+                self.assertEqual(200, result.get('TotalSteps'))
 
 
 if __name__ == '__main__':
