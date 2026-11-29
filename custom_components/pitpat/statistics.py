@@ -155,6 +155,9 @@ def _slug(value: str) -> str:
 def _day_start(raw_date) -> datetime | None:
     """Return the UTC instant of local midnight for an API date.
 
+    The API labels each day as midnight UTC (e.g. 2026-11-28T00:00:00Z), so the
+    date portion is used as the day without converting it to local time.
+
     Statistics must start on an hour boundary. Local midnight converted to UTC
     satisfies that for whole-hour timezones, which covers UK/EU usage.
     """
@@ -175,10 +178,7 @@ def _day_start(raw_date) -> datetime | None:
     if parsed is None:
         return None
 
-    if isinstance(parsed, datetime):
-        day = (dt_util.as_local(parsed) if parsed.tzinfo else parsed).date()
-    else:
-        day = parsed
+    day = parsed.date() if isinstance(parsed, datetime) else parsed
 
     local_midnight = datetime.combine(
         day, datetime.min.time(), tzinfo=dt_util.DEFAULT_TIME_ZONE
