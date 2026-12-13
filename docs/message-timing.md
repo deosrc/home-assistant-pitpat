@@ -30,13 +30,13 @@ The setting is probably (but not necessarily) the same for all GPS trackers. The
 
 When "Start a walk" or "Find my dog" is used, live tracking will be activated which causes the device to send updates much more frequently. There is a catch that in order to start live tracking, the device has to first receive the command to turn on live tracking. So you can expect a start delay based on the phone home cadency.
 
-The timings for this are a "worst case". For example, if the cadence is set so that the device sends and receives messages every 20 minutes, and the last message was 15 minutes ago, you will only have to wait 5 minutes for live tracking to activate.
+The timings for this are a "worst case". For example, if the cadence is set so that the device sends and receives messages every 10 minutes, and the last message was 7 minutes ago, you will only have to wait 3 minutes for live tracking to activate.
 
 ## Integration Timing
 
-This integration has it's own delays as it must also poll the PitPat online services to retrieve the data. It would be unreasonable to do this too often, so by default it will request the most recent data every 5 minutes.
+This integration has it's own delays as it must also poll the PitPat online services to retrieve the data. It would be unreasonable to do this too often, so by default it will request the most recent data every 5 minutes. This approach has the advantage of the data always being ready in Home Assistant, so opening the Home Assistant app to view the stats is generally much faster than the official PitPat app.
 
-In terms of the displayed data, this means that it could be up to 5 minutes behind the PitPat app, however, it is generally not urgent to view activity stats, so this is seen as an acceptable delay. This also has the advantage of the data always being ready in Home Assistant, so opening  the Home Assistant app to view the stats is generally much faster than the official PitPat app.
+In terms of the displayed data, this means that it could be up to 5 minutes behind the PitPat app. It is generally not urgent to view activity stats, so this is considered an acceptable delay.
 
 ```mermaid
 sequenceDiagram
@@ -52,13 +52,13 @@ Use the options cog on the integration page to adjust the intervals, but the def
 [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=pitpat)
 
 > [!NOTE]
-> When live tracking is started from the integration, the integration polling interval should be updated immediately. If it is updated from elsewhere (e.g. the PitPat app), it will only take effect from the next update.
+> When live tracking is started from the integration, the integration polling interval should be updated immediately. If live tracking is started from elsewhere (e.g. the PitPat app), it will only take effect from the next time the integration requests data.
 
 ## How I balance battery life and responsiveness
 
 As the PitPat app indicates, battery life and performance are a trade off of each other. Handily though, typical daily routines mean we can tune the battery life and performance at different times of the day. I use an automation which sets the phone home cadence automatically based on a schedule so that:
 
-- Times when my pet will always indoors, the tracker is in it's lowest power setting.
+- Times when my pet will always indoors, the tracker is in it's lowest power setting (e.g. overnight).
 - Times when we often go for a walk, the tracker is in it's most responsive setting.
 - Other times the tracker is in balanced mode in case of a change in routing (e.g. on leave from work)
 
